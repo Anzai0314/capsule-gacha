@@ -140,6 +140,52 @@ label{display:block;font-size:.77rem;font-weight:750;margin-bottom:5px}input,sel
   content:"";position:absolute;inset:auto 12% 3px;height:2px;border-radius:50%;background:#a08da66e;
 }
 
+
+/* 景品写真の白い丸メガネを、黒い生き物と一緒に動かす。 */
+.ball.with-creature,.shell.with-creature{
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 35% 18%,#ffffffa8,transparent 37%),
+    linear-gradient(150deg,#effffb88,color-mix(in srgb,var(--ball),transparent 60%) 53%,#536f886e);
+}
+.with-creature::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%;
+  background:
+    radial-gradient(ellipse at 27% 16%,#fff9 0 3%,#fff5 5% 9%,transparent 18%),
+    linear-gradient(180deg,transparent 48%,#342738 49%,#5e4758 51%,color-mix(in srgb,var(--ball),white 33%) 52%,var(--ball) 65%,color-mix(in srgb,var(--ball),#302640 34%) 100%);
+}
+.capsule-creature{
+  position:absolute;left:19%;top:12%;width:62%;height:44%;
+  background:#15121b;
+  border-radius:57% 43% 55% 45% / 61% 53% 47% 39%;
+  box-shadow:inset 4px 3px 6px #4a4050,0 3px 4px #281f3755;
+  animation:creep 3.8s var(--delay,0s) ease-in-out infinite alternate;
+}
+@keyframes creep{
+  from{transform:translateY(0) rotate(-1deg)}
+  to{transform:translateY(-1px) rotate(1deg)}
+}
+.capsule-glasses{
+  position:absolute;left:17%;right:17%;top:11%;display:flex;align-items:center;gap:0;
+  filter:drop-shadow(0 1px 1px #100c18a0);
+}
+.capsule-glasses i{
+  display:block;flex:1;min-width:0;aspect-ratio:1;border:clamp(1px,.35vw,2.5px) solid #423743;
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 29%,white 27%,#f8fff9 61%,#d4e7e2 100%);
+}
+.capsule-glasses i+i{margin-left:-1px}
+.capsule-cheek{
+  position:absolute;top:55%;width:17%;height:30%;
+  border-radius:50%;color:#ffc3ba;
+  filter:drop-shadow(0 0 1px #552d43);
+}
+.capsule-cheek.left{left:11%;border-right:clamp(1.5px,.38vw,2.5px) solid currentColor}
+.capsule-cheek.right{right:11%;border-left:clamp(1.5px,.38vw,2.5px) solid currentColor}
+.capsule-lips{
+  position:absolute;left:29%;top:54%;width:42%;height:37%;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2034%22%3E%3Cpath%20d%3D%22M4%2015C5%208%2011%203%2016%204C20%204%2022%207%2024%208C27%206%2029%203%2034%204C40%204%2044%209%2044%2016L42%2025C34%2033%2014%2033%206%2025Z%22%20fill%3D%22%23f2a29c%22%20stroke%3D%22%23713c47%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%2017C13%2020%2019%2016%2024%2019C30%2016%2037%2020%2043%2017%22%20fill%3D%22none%22%20stroke%3D%22%23713c47%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;
+}
 </style>
 </head>
 <body>
@@ -303,9 +349,19 @@ function render(){
   if($('album').open)renderAlbum();
 }
 const positions=[[0,4],[19,0],[40,3],[61,0],[79,6],[9,26],[30,24],[50,28],[70,25],[20,48],[42,50],[63,48],[35,69]];
+// メガネを胴体の子要素にして、傾きと伸び縮みを一緒にする。
+function addCapsuleContents(capsule){
+  capsule.classList.add('with-creature');
+  const creature=node('span','capsule-creature');
+  const glasses=node('span','capsule-glasses');
+  glasses.append(node('i'),node('i'));
+  creature.append(glasses,node('span','capsule-cheek left'),node('span','capsule-lips'),node('span','capsule-cheek right'));
+  capsule.append(creature);
+}
 const capsules=positions.map(([x,y],i)=>{
   const ball=node('i','ball');
-  for(const [key,value] of Object.entries({x:x+'%',y:y+'%',r:(i*37-90)+'deg',delay:(-i*.127)+'s',dx:((i%3-1)*36)+'px',dy:(-21-i%4*13)+'px',ball:palette[(i+2)%palette.length]}))ball.style.setProperty('--'+key,value);
+  for(const [key,value] of Object.entries({x:x+'%',y:y+'%',r:([-11,7,-5,12,-8,5,-12,9,-7,11,-9,6,-4][i])+'deg',delay:(-i*.127)+'s',dx:((i%3-1)*36)+'px',dy:(-21-i%4*13)+'px',ball:palette[(i+2)%palette.length]}))ball.style.setProperty('--'+key,value);
+  addCapsuleContents(ball);
   $('dome').append(ball);
   return ball;
 });
@@ -379,7 +435,11 @@ function showPrize(prize){
   flight.style.setProperty('--exit-y',exitY+'px');
   flight.style.setProperty('--rise',(window.innerHeight/2-exitY)+'px');
   flight.style.setProperty('--ball',colorOf(prize));
-  flight.append(node('div','shell top'),node('div','shell bottom'));
+  for(const half of ['top','bottom']){
+    const shell=node('div','shell '+half);
+    addCapsuleContents(shell);
+    flight.append(shell);
+  }
   const card=node('div','result'+(rare?' rare':''));
   card.setAttribute('role','dialog');
   card.setAttribute('aria-labelledby','resultTitle');
